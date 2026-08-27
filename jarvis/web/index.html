@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111318">
+<link rel="manifest" href="/manifest.json">
+<title>자비스</title>
+<style>
+  :root {
+    --bg: #f7f7f8; --surface: #ffffff; --line: #e3e3e7; --text: #1b1c1f;
+    --muted: #6b6f76; --accent: #b4552d; --accent-soft: #fbeee6;
+    --user: #1b1c1f; --user-text: #ffffff; --warn: #a8410f;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #111318; --surface: #191c22; --line: #2b2f38; --text: #e9eaee;
+      --muted: #9aa0aa; --accent: #e08d5f; --accent-soft: #2a2018;
+      --user: #2f3540; --user-text: #f2f3f5; --warn: #f0a06a;
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg); color: var(--text);
+    font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard",
+          "Noto Sans KR", "Malgun Gothic", sans-serif;
+    display: flex; flex-direction: column;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  header {
+    display: flex; align-items: center; gap: 10px; padding: 12px 16px;
+    border-bottom: 1px solid var(--line); background: var(--surface);
+    position: sticky; top: 0; z-index: 5;
+  }
+  header .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
+  header h1 { font-size: 16px; margin: 0; font-weight: 650; letter-spacing: -0.01em; }
+  header .spacer { flex: 1; }
+  nav button {
+    background: none; border: 1px solid transparent; color: var(--muted);
+    font-size: 13px; padding: 5px 10px; border-radius: 8px; cursor: pointer;
+  }
+  nav button.on { color: var(--text); border-color: var(--line); background: var(--bg); }
+
+  main { flex: 1; overflow-y: auto; padding: 16px; -webkit-overflow-scrolling: touch; }
+  .panel { display: none; max-width: 780px; margin: 0 auto; }
+  .panel.on { display: block; }
+
+  .msg { margin: 0 0 14px; display: flex; }
+  .msg.user { justify-content: flex-end; }
+  .bubble {
+    max-width: 88%; padding: 10px 14px; border-radius: 16px;
+    background: var(--surface); border: 1px solid var(--line);
+    white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere;
+  }
+  .msg.user .bubble { background: var(--user); color: var(--user-text); border-color: transparent; }
+
+  .trace {
+    font-size: 12.5px; color: var(--muted); margin: 0 0 10px;
+    border-left: 2px solid var(--line); padding: 2px 0 2px 10px;
+  }
+  .trace b { color: var(--text); font-weight: 600; }
+  .trace.think { font-style: italic; opacity: .8; }
+
+  .approve {
+    border: 1px solid var(--accent); background: var(--accent-soft);
+    border-radius: 14px; padding: 12px 14px; margin: 0 0 14px;
+  }
+  .approve h4 { margin: 0 0 6px; font-size: 14px; color: var(--warn); }
+  .approve pre {
+    margin: 6px 0 10px; font-size: 12px; white-space: pre-wrap; word-break: break-all;
+    color: var(--muted); max-height: 200px; overflow: auto;
+  }
+  .approve .row { display: flex; gap: 8px; }
+  .approve button {
+    flex: 1; padding: 9px; border-radius: 10px; border: 1px solid var(--line);
+    font-size: 14px; cursor: pointer; background: var(--surface); color: var(--text);
+  }
+  .approve button.go { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .approve.done { opacity: .55; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+    padding: 12px 14px; margin-bottom: 10px;
+  }
+  .card .k { font-size: 12px; color: var(--muted); }
+  .card .s { font-weight: 620; }
+
+  footer {
+    border-top: 1px solid var(--line); background: var(--surface);
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+  }
+  .composer { display: flex; gap: 8px; max-width: 780px; margin: 0 auto; align-items: flex-end; }
+  textarea {
+    flex: 1; resize: none; border: 1px solid var(--line); border-radius: 14px;
+    padding: 11px 14px; font: inherit; font-size: 16px; background: var(--bg);
+    color: var(--text); max-height: 160px; min-height: 46px;
+  }
+  textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  #send {
+    border: none; background: var(--accent); color: #fff; border-radius: 14px;
+    width: 46px; height: 46px; font-size: 19px; cursor: pointer; flex: none;
+  }
+  #send:disabled { opacity: .45; cursor: default; }
+  .hint { max-width: 780px; margin: 6px auto 0; font-size: 11.5px; color: var(--muted); }
+  .empty { color: var(--muted); text-align: center; padding: 48px 16px; font-size: 14px; }
+</style>
+</head>
+<body>
+<header>
+  <span class="dot"></span>
+  <h1>자비스</h1>
+  <span class="spacer"></span>
+  <nav>
+    <button data-tab="chat" class="on">대화</button>
+    <button data-tab="tasks">할 일</button>
+    <button data-tab="memory">기억</button>
+  </nav>
+</header>
+
+<main>
+  <section class="panel on" id="chat"></section>
+  <section class="panel" id="tasks"></section>
+  <section class="panel" id="memory"></section>
+</main>
+
+<footer>
+  <div class="composer">
+    <textarea id="input" rows="1" placeholder="무엇을 도와드릴까요?" autocomplete="off"></textarea>
+    <button id="send" title="보내기">↑</button>
+  </div>
+  <div class="hint">Enter 전송 · Shift+Enter 줄바꿈 · 대화는 서버에 저장되어 다음에도 이어집니다</div>
+</footer>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const chat = $('#chat'), input = $('#input'), send = $('#send');
+let sessionId = localStorage.getItem('jarvis_session') || null;
+let busy = false;
+
+/* ---------------------------------------------------------------- 탭 */
+document.querySelectorAll('nav button').forEach(b => {
+  b.onclick = () => {
+    document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
+    document.querySelectorAll('.panel').forEach(p => p.classList.toggle('on', p.id === b.dataset.tab));
+    if (b.dataset.tab === 'tasks') loadTasks();
+    if (b.dataset.tab === 'memory') loadMemory();
+  };
+});
+
+/* ------------------------------------------------------------ 렌더링 */
+function el(cls, html) {
+  const d = document.createElement('div');
+  d.className = cls;
+  if (html !== undefined) d.innerHTML = html;
+  return d;
+}
+function esc(s) {
+  return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+}
+function bubble(role, text) {
+  const wrap = el('msg ' + role);
+  const b = el('bubble');
+  b.textContent = text;
+  wrap.appendChild(b);
+  chat.appendChild(wrap);
+  scroll();
+  return b;
+}
+function trace(html, extra = '') {
+  const t = el('trace ' + extra, html);
+  chat.appendChild(t);
+  scroll();
+  return t;
+}
+function scroll() { document.querySelector('main').scrollTop = 1e9; }
+
+const TOOL_LABEL = {
+  remember: '기억 저장', recall: '기억 검색', forget: '기억 삭제', list_memory: '기억 목록',
+  add_task: '할 일 추가', list_tasks: '할 일 조회', update_task: '할 일 수정',
+  list_files: '파일 목록', read_file: '파일 읽기', write_file: '파일 쓰기',
+  search_files: '파일 검색', delete_file: '파일 삭제', run_command: '명령 실행',
+  search_email: '메일 검색', read_email: '메일 읽기', draft_email: '메일 초안',
+  send_email: '메일 발송', modify_email_labels: '메일 라벨',
+  list_events: '일정 조회', create_event: '일정 생성', update_event: '일정 수정',
+  delete_event: '일정 삭제', find_free_slots: '빈 시간 찾기', web_search: '웹 검색',
+};
+const label = (n) => TOOL_LABEL[n] || n;
+
+/* ------------------------------------------------------------- 승인 UI */
+function approvalCard(ev) {
+  const card = el('approve');
+  card.innerHTML =
+    `<h4>승인이 필요합니다 — ${esc(label(ev.name))}</h4>` +
+    `<pre>${esc(JSON.stringify(ev.input, null, 2))}</pre>` +
+    `<div class="row"><button class="go">승인하고 실행</button><button class="no">취소</button></div>`;
+  chat.appendChild(card);
+  scroll();
+  card.querySelector('.go').onclick = async () => {
+    card.classList.add('done');
+    card.querySelectorAll('button').forEach(b => b.disabled = true);
+    const r = await fetch('/api/approve', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({session_id: sessionId, signature: ev.signature}),
+    });
+    if (r.ok) ask('승인합니다. 방금 승인 대기 중이던 작업을 그대로 실행하세요.', true);
+    else trace('<b>승인 실패</b> — 대기 중인 작업이 아닙니다.');
+  };
+  card.querySelector('.no').onclick = () => {
+    card.classList.add('done');
+    card.querySelectorAll('button').forEach(b => b.disabled = true);
+    ask('취소합니다. 그 작업은 실행하지 마세요.', true);
+  };
+}
+
+/* ------------------------------------------------------------ 전송 로직 */
+async function ask(text, silent = false) {
+  if (busy || !text.trim()) return;
+  busy = true; send.disabled = true;
+  if (!silent) bubble('user', text);
+  const thinking = trace('<b>생각 중…</b>');
+
+  let res;
+  try {
+    res = await fetch('/api/chat', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({message: text, session_id: sessionId}),
+    });
+  } catch (e) {
+    thinking.innerHTML = '<b>연결 실패</b> — 서버가 켜져 있는지 확인하세요.';
+    busy = false; send.disabled = false; return;
+  }
+  if (!res.ok) {
+    thinking.innerHTML = `<b>오류 ${res.status}</b> — ${esc(await res.text())}`;
+    busy = false; send.disabled = false; return;
+  }
+  thinking.remove();
+
+  const reader = res.body.getReader();
+  const dec = new TextDecoder();
+  let buf = '';
+  const pending = {};
+  while (true) {
+    const {value, done} = await reader.read();
+    if (done) break;
+    buf += dec.decode(value, {stream: true});
+    const parts = buf.split('\n\n');
+    buf = parts.pop();
+    for (const p of parts) {
+      const line = p.split('\n').find(l => l.startsWith('data: '));
+      if (!line) continue;
+      let ev; try { ev = JSON.parse(line.slice(6)); } catch { continue; }
+      handle(ev, pending);
+    }
+  }
+  busy = false; send.disabled = false; input.focus();
+}
+
+function handle(ev, pending) {
+  if (ev.type === 'session') {
+    sessionId = ev.session_id;
+    localStorage.setItem('jarvis_session', sessionId);
+  } else if (ev.type === 'thinking') {
+    trace(esc(ev.text), 'think');
+  } else if (ev.type === 'text') {
+    bubble('bot', ev.text);
+  } else if (ev.type === 'tool_start') {
+    pending[ev.name] = trace(`<b>${esc(label(ev.name))}</b> 실행 중…`);
+  } else if (ev.type === 'tool_result') {
+    const t = pending[ev.name];
+    const mark = ev.ok ? '완료' : '실패';
+    const html = `<b>${esc(label(ev.name))}</b> ${mark} — ${esc((ev.summary || '').slice(0, 220))}`;
+    if (t) { t.innerHTML = html; delete pending[ev.name]; } else trace(html);
+  } else if (ev.type === 'approval_required') {
+    const t = pending[ev.name];
+    if (t) { t.remove(); delete pending[ev.name]; }
+    approvalCard(ev);
+  } else if (ev.type === 'error') {
+    trace(`<b>오류</b> — ${esc(ev.message)}`);
+  }
+}
+
+/* --------------------------------------------------------- 목록 패널 */
+async function loadTasks() {
+  const r = await fetch('/api/tasks?status=open');
+  const list = r.ok ? await r.json() : [];
+  const p = $('#tasks');
+  p.innerHTML = list.length ? '' : '<div class="empty">열려 있는 할 일이 없습니다.</div>';
+  list.forEach(t => {
+    p.appendChild(el('card',
+      `<div class="s">${esc(t.title)}</div>` +
+      `<div class="k">${t.due_at ? '기한 ' + esc(t.due_at) + ' · ' : ''}id ${esc(t.id)}</div>` +
+      (t.detail ? `<div class="k">${esc(t.detail)}</div>` : '')));
+  });
+}
+async function loadMemory() {
+  const r = await fetch('/api/memory');
+  const list = r.ok ? await r.json() : [];
+  const p = $('#memory');
+  p.innerHTML = list.length ? '' : '<div class="empty">아직 저장된 기억이 없습니다.<br>대화하면 비서가 알아서 쌓습니다.</div>';
+  list.forEach(f => {
+    p.appendChild(el('card',
+      `<div class="s">${esc(f.subject)}</div>` +
+      `<div>${esc(f.content)}</div>` +
+      `<div class="k">${esc(f.kind)} · 중요도 ${f.importance}</div>`));
+  });
+}
+
+/* --------------------------------------------------------- 이전 대화 복원 */
+async function restore() {
+  if (!sessionId) return;
+  try {
+    const r = await fetch('/api/session/' + sessionId);
+    if (!r.ok) return;
+    const msgs = await r.json();
+    msgs.forEach(m => bubble(m.role === 'user' ? 'user' : 'bot', m.text));
+    if (msgs.length) trace('<b>이전 대화를 이어갑니다.</b>');
+  } catch {}
+}
+
+/* ------------------------------------------------------------ 입력 처리 */
+input.addEventListener('input', () => {
+  input.style.height = 'auto';
+  input.style.height = Math.min(input.scrollHeight, 160) + 'px';
+});
+input.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(); }
+});
+send.onclick = submit;
+function submit() {
+  const t = input.value;
+  input.value = ''; input.style.height = 'auto';
+  ask(t);
+}
+
+restore();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+</script>
+</body>
+</html>

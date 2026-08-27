@@ -1,0 +1,38 @@
+[project]
+name = "jarvis"
+version = "0.1.0"
+description = "Claude 기반 개인 AI 비서 — 지속 기억 + 파일/Gmail/캘린더 연동 + 스케줄 자동화"
+requires-python = ">=3.10"
+dependencies = [
+    "anthropic>=0.70",
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "pydantic>=2.7",
+    "pydantic-settings>=2.3",
+    "python-dotenv>=1.0",
+    "apscheduler>=3.10",
+    "google-api-python-client>=2.130",
+    "google-auth-oauthlib>=1.2",
+    "google-auth-httplib2>=0.2",
+    "httpx2>=0.1;python_version>='3.10'",
+    "itsdangerous>=2.2",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "pytest-asyncio>=0.23"]
+
+[project.scripts]
+jarvis = "jarvis.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["jarvis*"]
+
+[tool.setuptools.package-data]
+jarvis = ["web/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
